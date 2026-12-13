@@ -99,7 +99,12 @@ dsl_definitions:
     inputs:
       base:
         name: { get_input: vm_name }
+        vcpus: { get_input: vcpus }
+        memory: { get_input: memory_size }
         storage: { get_input: os_disk_size }
+        segment: { get_input: vnic_0_segment_name }
+        nat: { get_input: use_nat }
+        rules: { get_input: port_forward_rules }
         add_disks: { get_input: add_disks }
         disks: { get_input: additional_disks }
       others: *add_vm_settings
@@ -406,9 +411,15 @@ node_templates:
                 - get_attribute: [ssh_keys, secret_key_name]
                 - "_private"
             vm_hostname: { get_attribute: [add_vm_prep_config, vm_hostname] }
+            # A disk without a datastore path goes to this VM's OS disk datastore.
             additional_disks:
               jmespath:
-                - concat: ["[?name=='", { get_attribute: [add_vm_prep_config, vm_name] }, "'] | [0] | (add_disks && disks[].{name: name, disk: disk, storage: storage, storage_unit: storage_unit || 'GB'}) || `[]`"]
+                - concat:
+                    - "[?name=='"
+                    - { get_attribute: [add_vm_prep_config, vm_name] }
+                    - "'] | [0] | (add_disks && disks[].{name: name, disk: disk || '"
+                    - { get_attribute: [add_vm_prep_config, disk] }
+                    - "', storage: storage, storage_unit: storage_unit || 'GB'}) || `[]`"
                 - *add_vm_settings
             usb: { get_attribute: [add_vm_prep_config, usb] }
             serial_port: { get_attribute: [add_vm_prep_config, serial_port] }

@@ -132,9 +132,10 @@ node_templates:
                 - get_attribute: [ssh_keys, secret_key_name]
                 - "_private"
             vm_hostname: { get_input: vm_hostname }
+            # A disk without a datastore path goes to the OS disk's datastore.
             additional_disks:
               jmespath:
-                - "([0] && [1]) || `[]`"
+                - concat: ["([0] && [1][].merge(@, {disk: disk || '", { get_input: disk_wrapper }, "'})) || `[]`"]
                 - - { get_input: add_disks }
                   - { get_input: additional_disks }
             usb:
