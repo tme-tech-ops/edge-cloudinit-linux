@@ -3,6 +3,29 @@
 All notable changes to this blueprint are recorded here. The version is also
 the catalog revision to upload the blueprint as (see the README).
 
+## 1.3.0.0 - 2026-12-13
+
+DDPC clusters, and one upload for both blueprints. Needs
+`edge-cloudinit-utility-vm` 1.3.0.0 or a later 1.x revision.
+
+- Changed: `utility_blueprint_revision` defaults to 1.3.0.0, which keeps VMs
+  reachable after they move to another cluster node. To get this for running
+  VMs, update the deployment with this input set to 1.3.0.0.
+- Fixed: an additional disk with the suggested path failed on a cluster
+  ("dataStore /DataStore0 status is not online: OFFLINE"). Disk Path now starts
+  empty, and empty means the datastore of the VM's OS disk (VM 1 and VMs 2-10).
+  Disks of running deployments keep the path they have.
+- Added: an update is refused, with the reason and before any VM changes, when it
+  would change a VM that moved to another node and was never changed before.
+  On DDPC 4.4 that change would remove the VM's management NIC for good. VMs
+  created with utility 1.3.0.0 don't have this problem: they are restarted once
+  during the install to prevent it.
+- Added: the package `edge-cloudinit-linux-<version>-all.zip` on the release
+  page uploads this blueprint and the utility in one go, with the right names and
+  revisions. `tools/build_package.py` builds it from the two release zips.
+- Added: README section "On a cluster" (moving VMs, HA groups, datastores).
+- Docs: the description of a disk's name says that it needs at least 3 characters.
+
 ## 1.2.0.0 - 2026-10-31
 
 Deployment updates (Day-2). Needs `edge-cloudinit-utility-vm` 1.2.0.0 or a

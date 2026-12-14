@@ -6,10 +6,21 @@ This blueprint may be used standalone or as a target environment for the **tme-t
 
 ## Getting Started
 
-1. Download the **edge-cloudinit-utility-vm** blueprint from the [edge-cloudinit-utility-vm repository](https://tme-tech-ops/edge-cloudinit-utility-vm) using **Code > Download ZIP**.
-2. Upload it from the **Blueprints** page in the Dell Automation Platform with the name `edge-cloudinit-utility-vm` and the revision `1.2.0.0` (its version, top of its `CHANGELOG.md`). This blueprint creates its VMs from exactly that revision (input `Utility VM Blueprint Revision`).
-3. Download this blueprint using **Code > Download ZIP**.
-4. Upload it from the **Blueprints** page with the revision `1.2.0.0` (the version at the top of `CHANGELOG.md`).
+This blueprint creates its VMs with a second one, **edge-cloudinit-utility-vm**. The package on the release page holds both:
+
+1. Download **`edge-cloudinit-linux-<version>-all.zip`** from the [release](https://github.com/tme-tech-ops/edge-cloudinit-linux/releases) that matches your platform (see [Compatibility Matrix](#compatibility-matrix)).
+2. On the **Blueprints** page of the orchestrator, choose **Upload** and pick the file. The name and the revision are filled in. Keep them, and tick the "I understand the risks" box.
+
+That puts both blueprints in the catalog with the names and revisions they expect from each other.
+
+**A newer version later:** if `edge-cloudinit-linux` is already in the catalog, Upload doesn't work for it. Select it in the list, choose **More > Update**, pick the new package and type the new revision (for example `1.3.0.0`). The utility comes along.
+
+**If the catalog already has the same utility revision**, it is kept and the one in the package is ignored, without a message. That only matters if you uploaded a changed copy of the utility under the same revision.
+
+**Two separate uploads** also work, for example on an older platform:
+
+1. Upload `edge-cloudinit-utility-vm.zip` from the [edge-cloudinit-utility-vm releases](https://github.com/tme-tech-ops/edge-cloudinit-utility-vm/releases) with the name `edge-cloudinit-utility-vm` and the revision `1.3.0.0`. This blueprint creates its VMs from exactly that name and revision (inputs `Utility VM Blueprint Name` and `Utility VM Blueprint Revision`).
+2. Upload `edge-cloudinit-linux.zip` with the revision `1.3.0.0`.
 
 Versions are `MAJOR.MINOR.PATCH.BUILD` and are also the catalog revisions to upload with. This blueprint works with any utility revision of the same MAJOR and an equal or higher MINOR.
 
@@ -17,13 +28,15 @@ During deployment, inputs can be provided through the UI form or by uploading a 
 
 ## Table of Contents
 
-[Supported Features](#supported-features)  
-[Compatibility Matrix](#compatibility-matrix)
 [Getting Started](#getting-started)  
+[Supported Features](#supported-features)  
+[Compatibility Matrix](#compatibility-matrix)  
 [Prerequisites](#prerequisites)  
 [Secrets](#secrets)  
 [Inputs](#inputs)  
 [Outputs / Capabilities](#outputs--capabilities)  
+[Updating a deployment](#updating-a-deployment)  
+[On a cluster](#on-a-cluster)  
 [Network Interface Layout](#network-interface-layout)  
 [Multi-VM Deployment](#multi-vm-deployment)  
 [Usage Examples](#usage-examples)  
@@ -53,6 +66,7 @@ During deployment, inputs can be provided through the UI form or by uploading a 
 
 | Release | DAP | DDPC | edge-cloudinit-linux | edge-cloudinit-utility-vm |
 |---|---|---|---|---|
+| [`1.3.0.0`](https://github.com/tme-tech-ops/edge-cloudinit-linux/releases/tag/1.3.0.0) | 2.1.1.3 | 4.4.0.0 | 1.3.0.0 | 1.3.0.0 |
 | [`1.2.0.0`](https://github.com/tme-tech-ops/edge-cloudinit-linux/releases/tag/1.2.0.0) | 2.1.1.0 | 4.3.0.0 | 1.2.0.0 | 1.2.0.0 |
 | [`1.1.5.0`](https://github.com/tme-tech-ops/edge-cloudinit-linux/releases/tag/1.1.5.0) | 2.0.0.1 | 4.2.0.0 | 1.1.5.0 | 1.1.5.0 |
 
@@ -117,7 +131,7 @@ This secret holds the login password for the VM user account. Type the password 
 |---|---|---|---|---|---|
 | OS Type | `os_type` | String | `UBUNTU22.04` | No | Operating system type |
 | Utility Blueprint Name | `utility_blueprint_id` | String | `edge-cloudinit-utility-vm` | No | Name of the uploaded edge-cloudinit utility blueprint |
-| Utility VM Blueprint Revision | `utility_blueprint_revision` | String | `1.2.0.0` | Yes | Revision of the utility blueprint the VMs are created from. Updating it moves the running VMs to that revision |
+| Utility VM Blueprint Revision | `utility_blueprint_revision` | String | `1.3.0.0` | Yes | Revision of the utility blueprint the VMs are created from. Updating it moves the running VMs to that revision |
 | VM Name | `vm_name` | String | `edge-cloudinit-01` | No | Name of the Virtual Machine |
 | VM Hostname | `vm_hostname` | String | `edgehost-01` | No | Hostname (letters, numbers, hyphens only; max 63 chars) |
 | VM Username | `vm_user_name` | String | `edgeuser` | No | Login username for the VM |
@@ -155,12 +169,12 @@ Enable with `add_disks: true` to reveal the disk list.
 | Add Additional Disks | `add_disks` | Boolean | `false` | Enable additional virtual disks |
 | Additional Disks | `additional_disks` | List | `[]` | List of additional virtual disks to attach |
 
-Each disk entry requires:
+Each disk entry has:
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `name` | String | `vdisk2` | Unique name to identify the disk |
-| `disk` | String | `/DataStore0` | DataStore path where the disk will be created |
+| `name` | String | `vdisk2` | Unique name to identify the disk, at least 3 characters long |
+| `disk` | String | empty | Datastore path where the disk will be created. Empty means the same datastore as the VM's OS disk |
 | `storage` | Integer | `16` | Disk size (integer) |
 | `storage_unit` | String | `GB` | Size unit: `KB`, `MB`, `GB`, `TB`, etc. |
 
@@ -290,6 +304,32 @@ passthrough. Changing those needs a new deployment.
 - **After a failed update**, the deployment keeps the new input values. Run
   another update with the values the VMs really have.
 - An update with no change doesn't touch the VMs.
+
+## On a cluster
+
+A DDPC cluster can move a VM from one node to another: by hand, or when a node is emptied for an OS upgrade.
+
+**Datastores.** A VM can only move if its disks are on the shared datastore (`/Shared_DataStore`). A disk on a node's own datastore (for example `/DataStore1`) keeps the VM on that node. `/DataStore0` can't be used on a cluster, because it became part of the shared datastore.
+
+**After a move,** VMs created by this version stay reachable, and updates and uninstalls work right away. Two things make that happen at install, both in the [utility blueprint](https://github.com/tme-tech-ops/edge-cloudinit-utility-vm#vms-that-move-between-cluster-nodes):
+
+- A small service in the VM renews its management address within seconds of a move.
+- The new VM is restarted once, after cloud-init has finished. Without that, DDPC 4.4 removes the VM's management NIC for good when the VM is first changed after a move.
+
+**VMs from 1.2.0.0 and earlier:**
+
+| Situation | What to do |
+|---|---|
+| The VM is on the node it was created on | Update the deployment to this version, with **Utility VM Blueprint Revision** set to `1.3.0.0`. The VM isn't restarted. Then change the VM once, for example its vCPUs, **before** it moves |
+| The VM has just moved | Wait up to an hour until it can be reached again, then update |
+| The VM has moved and was never changed | Updating to this version works. Changing the VM's settings is refused, because it would cut the VM off for good. Deploy a new VM if you need other settings |
+| The VM moved and came back to its first node | Don't change its settings. The problem is the same, but the blueprint can't detect it |
+
+Don't change the size, disks or NICs of such a VM outside this blueprint either.
+
+**Node outages.** A VM only restarts on another node if it's in an HA group of the cluster. The blueprint can't set that, so add the VM to an HA group in the orchestrator after the install. A VM that isn't in one goes down with its node, also when the node is taken down for an upgrade.
+
+**Apps on the VM** that were deployed by other blueprints find the VM's node themselves. Check their release notes for support of moved VMs.
 
 ## Network Interface Layout
 
@@ -458,24 +498,23 @@ vm_3_hostname: "dbhost-01"
 vm_3_vcpus: 4
 vm_3_memory_size: "16GB"
 vm_3_os_disk_size: "200GB"
-vm_2_disk_wrapper: "/Shared_DataStore"
-vm_2_vnic_0_segment_name: "bridge0"
+vm_3_disk_wrapper: "/DataStore0"
+vm_3_vnic_0_segment_name: "bridge0"
 vm_3_use_dhcp: false
 vm_3_static_ip: "192.168.10.100/24"
 vm_3_use_gateway: true
 vm_3_gateway: "192.168.10.1"
 vm_3_add_disks: true
 vm_3_additional_disks:
-  - name: "data-disk"
-    disk: "/DataStore0"
+  - name: "data-disk"    # no "disk": same datastore as the OS disk
     storage: 500
     storage_unit: "GB"
 vm_3_add_nics: true
 vm_3_vm_add_nics:
   - nic_name: nic2
-  - segment_name: bridge1
-  - use_dhcp: false
-  - static_ip: "172.16.20.50/22"
+    segment_name: bridge1
+    use_dhcp: false
+    static_ip: "172.16.20.50/22"
 ```
 
 ---

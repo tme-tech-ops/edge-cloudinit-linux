@@ -343,7 +343,7 @@ labels:
       - edge-cloud-init
   version:
     values:
-      - "1.2.0.0"
+      - "1.3.0.0"
 
 blueprint_labels:
   env:
